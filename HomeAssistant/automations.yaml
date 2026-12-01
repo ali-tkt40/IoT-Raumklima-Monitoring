@@ -1,0 +1,14 @@
+- id: 'kaelte_alarm_18_grad'
+  alias: 'Kälte-Alarm unter 18 Grad'
+  description: 'Löst Kälte-Alarm aus wenn die ESP32-Temperatur unter 18 Grad fällt (Testfall T-04)'
+  trigger:
+    - platform: numeric_state
+      entity_id: sensor.esp32_raumklima_raumtemperatur
+      below: 18
+  action:
+    - action: persistent_notification.create
+      data:
+        title: "⚠️ KÄLTE-ALARM (T-04)"
+        message: "Achtung! Die Raumtemperatur ist auf {{ states('sensor.esp32_raumklima_raumtemperatur') }} °C gefallen!"
+        notification_id: "kaelte_alarm"
+    - action: rest_command.telegram_kaelte_alarm

@@ -1,0 +1,19 @@
+# Loads default set of integrations. Do not remove.
+default_config:
+
+# Load frontend themes from the themes folder
+frontend:
+  themes: !include_dir_merge_named themes
+
+automation: !include automations.yaml
+script: !include scripts.yaml
+scene: !include scenes.yaml
+
+# Direkte Telegram-Benachrichtigung via REST-API (Pflichtenheft T-04)
+# Ersetze DEIN_TELEGRAM_BOT_TOKEN und DEINE_TELEGRAM_CHAT_ID mit deinen Daten von @BotFather und @userinfobot
+rest_command:
+  telegram_kaelte_alarm:
+    url: "https://api.telegram.org/botDEIN_TELEGRAM_BOT_TOKEN/sendMessage"
+    method: POST
+    payload: '{"chat_id": "DEINE_TELEGRAM_CHAT_ID", "text": "⚠️ KÄLTE-ALARM (Testfall T-04)\nAchtung! Die Raumtemperatur ist unter 18 °C gefallen!\nAktueller Wert: {{ states(''sensor.esp32_raumklima_raumtemperatur'') }} °C"}'
+    content_type: "application/json"

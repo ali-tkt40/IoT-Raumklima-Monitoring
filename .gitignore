@@ -1,0 +1,18 @@
+# Geheime Zugangsdaten niemals hochladen
+**/secrets.yaml
+secrets.yaml
+.env
+*.env
+
+# Home Assistant Laufzeitdaten & Datenbanken
+HomeAssistant/.storage/
+HomeAssistant/home-assistant_v2.db*
+HomeAssistant/*.log
+HomeAssistant/tts/
+
+# ESPHome Build-Artefakte
+ESPHome/.esphome/
+
+# Systemdateien
+.DS_Store
+Thumbs.db

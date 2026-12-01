@@ -1,0 +1,106 @@
+esphome:
+  name: esp32-klimaknoten
+  friendly_name: "ESP32 Raumklima"
+
+esp32:
+  board: esp32dev
+  framework:
+    type: arduino
+
+# Standard-Logging ueber Serial Monitor (115200 Baud)
+logger:
+  level: INFO
+
+# Native Home Assistant API (Vollautomatisch ohne Tokens)
+api:
+
+# Over-The-Air Updates ueber WLAN
+ota:
+  - platform: esphome
+
+# WLAN-Konfiguration (Heimnetz + Schul-WLAN WPA2-Enterprise)
+# Zugangsdaten liegen sicher in secrets.yaml (siehe secrets.yaml.example)
+wifi:
+  networks:
+    - ssid: !secret home_wifi_ssid
+      password: !secret home_wifi_password
+    - ssid: !secret school_wifi_ssid
+      eap:
+        username: !secret school_username
+        password: !secret school_password
+  ap:
+    ssid: "ESP32-Klimaknoten-Fallback"
+    password: !secret fallback_ap_password
+
+captive_portal:
+
+# Netzwerk-Infosensor fuer IP-Anzeige auf dem Display
+text_sensor:
+  - platform: wifi_info
+    ip_address:
+      id: wifi_ip
+      name: "ESP32 IP-Adresse"
+
+# Zwei getrennte Hardware-I2C-Busse
+i2c:
+  - id: bus_oled
+    sda: GPIO21
+    scl: GPIO22
+    scan: true
+  - id: bus_sensor
+    sda: GPIO18
+    scl: GPIO19
+    scan: true
+
+# Sensorik: BMP280 Temperatur & Luftdruck
+sensor:
+  - platform: bmp280_i2c
+    i2c_id: bus_sensor
+    address: 0x76
+    temperature:
+      name: "Raumtemperatur"
+      id: esp32_temperatur
+      oversampling: 2x
+    pressure:
+      name: "Luftdruck"
+      id: esp32_luftdruck
+      oversampling: 16x
+    update_interval: 5s
+
+# Schriftarten fuer das OLED-Display
+font:
+  - file: "gfonts://Roboto"
+    id: font_header
+    size: 10
+  - file: "gfonts://Roboto"
+    id: font_value
+    size: 18
+  - file: "gfonts://Roboto"
+    id: font_text
+    size: 9
+
+# Display-Ansteuerung (SSD1306 128x64 auf Bus 0)
+display:
+  - platform: ssd1306_i2c
+    model: "SSD1306 128x64"
+    i2c_id: bus_oled
+    address: 0x3C
+    lambda: |-
+      it.printf(0, 0, id(font_header), "KLIMA-MONITORING");
+      it.line(0, 11, 127, 11);
+
+      if (id(esp32_temperatur).has_state()) {
+        it.printf(0, 15, id(font_value), "%.1f °C", id(esp32_temperatur).state);
+      } else {
+        it.print(0, 18, id(font_text), "--- SENSORFEHLER ---");
+      }
+
+      if (id(esp32_luftdruck).has_state()) {
+        it.printf(0, 38, id(font_text), "Druck: %.1f hPa", id(esp32_luftdruck).state);
+      }
+
+      if (id(wifi_ip).has_state()) {
+        it.printf(0, 52, id(font_text), "IP: %s", id(wifi_ip).state.c_str());
+      } else {
+        it.print(0, 52, id(font_text), "WLAN: Verbinde...");
+      }
